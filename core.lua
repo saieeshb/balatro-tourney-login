@@ -153,7 +153,7 @@ local function apply_server_preset()
 		return false
 	end
 	if not (MPAPI.dev and MPAPI.dev.set_server_defaults) then
-		warn('MultiplayerAPI has no server-defaults hook; update MultiplayerAPI to 1.0.7 or newer')
+		warn('MultiplayerAPI has no server-defaults hook; update MultiplayerAPI to 1.0.9 or newer')
 		return false
 	end
 	local ok, err = pcall(MPAPI.dev.set_server_defaults, {
@@ -266,7 +266,7 @@ end
 
 local steam = MPAPI and MPAPI.networking and MPAPI.networking.steam
 if not (steam and steam.register_provider) then
-	warn('MultiplayerAPI has no Steam provider hook; update MultiplayerAPI to 1.0.7 or newer')
+	warn('MultiplayerAPI has no Steam provider hook; update MultiplayerAPI to 1.0.9 or newer')
 else
 	local preset = apply_server_preset()
 	local custom = MPAPI.config and MPAPI.config.use_custom_server == true

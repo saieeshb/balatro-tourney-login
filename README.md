@@ -26,7 +26,7 @@ It never logs in to the official server without Steam, because that server check
 
 ### <img src=".github/chip-1.svg" width="32" height="32" alt=""> Get the multiplayer mods
 
-Install **BET** from [balatromp.com/download](https://balatromp.com/download) and point it at your game. In your BET profile, add **Multiplayer PvP**, which brings **Multiplayer API** with it. Both need to be **1.0.7 or newer**.
+Install **BET** from [balatromp.com/download](https://balatromp.com/download) and point it at your game. In your BET profile, add **Multiplayer PvP**, which brings **Multiplayer API** with it. Both need to be **1.0.9 or newer**: older versions play some cards differently, so Tourney Login doesn't load with them.
 
 ### <img src=".github/chip-2.svg" width="32" height="32" alt=""> Add Tourney Login
 

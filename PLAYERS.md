@@ -11,7 +11,7 @@ The tournament runs on our own Balatro Multiplayer server. Setup takes about fiv
 The easiest way is **BET** (https://balatromp.com/download):
 
 1. Open BET's **Settings** and point it at your Balatro game. Auto-Detect usually finds it.
-2. In your profile, add **Multiplayer PvP**. It brings in Multiplayer API. Both need to be **version 1.0.7 or newer**.
+2. In your profile, add **Multiplayer PvP**. It brings in Multiplayer API. Both need to be **version 1.0.9 or newer**, and Tourney Login doesn't load with older ones.
 3. Download **[TourneyLogin.zip](https://github.com/saieeshb/balatro-tourney-login/releases/latest/download/TourneyLogin.zip)**. Then click **+ Add Local Mod**, choose the zip, and make sure **Tourney Login** is in your profile.
 
 ## 2. Set your name
@@ -24,11 +24,13 @@ If you skip this, you'll show up as `Player-xxxx`, or under your Steam name if S
 
 ## 3. Play
 
-Open the multiplayer menu and choose **PvP**. The first time, the server shows a notice and asks your age. For each match, join the lobby code your match organiser gives you.
+The first time, press **Sign Up** in the Multiplayer panel at the top left of the main menu, pick your birthday and press **Confirm**. You only do this once.
+
+Then choose **PvP** in the same panel. For each match, join the lobby code your match organiser gives you. The lobby screen should say **Balanced** and **Ruleset defaults**.
 
 ## Ruleset: Balanced
 
-Matches use the **Balanced** ruleset: near-vanilla Balatro with a few changes for PvP. Hanging Chad, Bloodstone, Reserved Parking and Glass are reworked, Justice is banned, and there are no Multiplayer-only cards.
+Matches use the **Balanced** ruleset: near-vanilla Balatro with a few changes for PvP. Hanging Chad, Bloodstone and Glass are reworked, Justice is banned, and there are no Multiplayer-only cards.
 
 You play head to head on the same seed, with Red Deck at White Stake and 4 lives. From ante 2, every boss blind is a PvP blind: the higher score wins, and the loser loses a life.
 
@@ -56,15 +58,15 @@ Put these in your `Mods` folder:
 
 - Steamodded
 - Lovely
-- Multiplayer API 1.0.7 or newer
-- Multiplayer PvP
+- Multiplayer API 1.0.9 or newer
+- Multiplayer PvP 1.0.9 or newer
 - the `TourneyLogin` folder from the zip
 
 On Mac the folder is `~/Library/Application Support/Balatro/Mods`. On Windows it's `%AppData%\Balatro\Mods`.
 
 ## Problems?
 
-- **Can't connect:** check that both multiplayer mods are 1.0.7 or newer, and that the tournament is live. Then ask in the WhatsApp group or on Discord, both linked at [balatro.saieesh.dev](https://balatro.saieesh.dev).
+- **Can't connect:** check that both multiplayer mods are 1.0.9 or newer, and that the tournament is live. Then ask in the WhatsApp group or on Discord, both linked at [balatro.saieesh.dev](https://balatro.saieesh.dev).
 - **Wrong name:** set it again in **Mods → Tourney Login → Config**, then restart the game.
 
 Names on this server aren't verified, so play under your own name. This is an unofficial community tourney, not affiliated with LocalThunk or Playstack.
