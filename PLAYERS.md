@@ -66,6 +66,7 @@ On Mac the folder is `~/Library/Application Support/Balatro/Mods`. On Windows it
 
 ## Problems?
 
+- **Server unreachable:** get the newest [TourneyLogin.zip](https://github.com/saieeshb/balatro-tourney-login/releases/latest/download/TourneyLogin.zip). Version 1.2.1 fixes this for players whose internet provider blocks one of the server's addresses.
 - **Can't connect:** check that both multiplayer mods are 1.0.9 or newer, and that the tournament is live. Then ask in the WhatsApp group or on Discord, both linked at [balatro.saieesh.dev](https://balatro.saieesh.dev).
 - **Wrong name:** set it again in **Mods → Tourney Login → Config**, then restart the game.
 

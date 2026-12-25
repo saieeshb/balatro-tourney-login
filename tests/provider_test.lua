@@ -52,6 +52,9 @@ local function fresh(mpapi_config, mod_config)
 		OfflineReason = {},
 		update = function() end,
 	}
+	for k, v in pairs(mpapi_extra or {}) do
+		MPAPI[k] = v
+	end
 	dofile(api_dir .. '/networking/steam.lua')
 	dofile(api_dir .. '/api/connection/lifecycle.lua')
 	dofile(api_dir .. '/api/dev.lua')
@@ -137,5 +140,77 @@ check(steam.get_persona_name() == 'SteamGuy', 'uses running Steam name')
 files['nosteam_login_id.txt'] = 'garbage'
 steam = fresh({})
 check(steam.get_steam_id():match('^nosteam%-%x+$'), 'corrupt id file replaced')
+
+-- 9. Every server address is tried. MPAPI's real nakama_net.lua, as its threads
+-- get it, on a fake network: which addresses the lookup gives and which work.
+local function read_api(path)
+	local f = assert(io.open(api_dir .. '/' .. path))
+	local s = f:read('*a')
+	f:close()
+	return s
+end
+local fake -- require() keeps its first answer, so hand it a stand-in that follows `fake`
+package.preload.socket = function()
+	return setmetatable({}, { __index = function(_, k) return fake[k] end })
+end
+local function net_module(mod_config, lookups, works)
+	local preload = { read_single_module = function(path, name) return { [name] = read_api(path) } end }
+	mpapi_extra = { load_mpapi_file = function(file) assert(file == 'lib/thread_preload.lua') return preload end }
+	fresh({}, mod_config)
+	mpapi_extra = nil
+	local net = { clock = 0, tried = {}, lookups = 0 }
+	fake = {
+		dns = {
+			toip = function()
+				net.lookups = net.lookups + 1
+				local list = lookups[(net.lookups - 1) % #lookups + 1]
+				if not list then return nil, 'host not found' end
+				return list[1], { ip = list }
+			end,
+		},
+		tcp = function()
+			local limit
+			return {
+				settimeout = function(_, t) limit = t end,
+				setoption = function() end,
+				close = function() end,
+				connect = function(_, ip)
+					net.tried[#net.tried + 1] = ip
+					if works[ip] == true then return 1 end
+					if works[ip] == 'silent' then net.clock = net.clock + limit return nil, 'timeout' end
+					return nil, 'connection refused'
+				end,
+			}
+		end,
+		gettime = function() return net.clock end,
+		sleep = function(t) net.clock = net.clock + t end,
+	}
+	net.module = assert(load(preload.read_single_module('networking/nakama_net.lua', 'nakama_net').nakama_net))()
+	net.other = preload.read_single_module('networking/websocket.lua', 'websocket').websocket
+	return net
+end
+local A, B = '192.0.2.1', '192.0.2.2'
+local net = net_module(nil, { { A, B } }, { [B] = true })
+local toip = fake.dns.toip
+check(net.module.open('cup.test', 80, false, 10) ~= nil, 'first address refused: the second is used')
+check(net.tried[1] == A and net.tried[#net.tried] == B, 'tried in the order given')
+check(fake.dns.toip == toip, 'the lookup is put back')
+net.tried = {}
+check(net.module.open('cup.test', 80, false, 10) ~= nil and #net.tried == 1 and net.tried[1] == B, 'the working address is remembered')
+net = net_module(nil, { { A, B } }, { [A] = 'silent', [B] = true })
+check(net.module.open('cup.test', 80, false, 10) ~= nil and net.clock <= 3, 'a silent address costs 3 seconds, not 10')
+net = net_module(nil, { { A }, { B } }, { [B] = true })
+check(net.module.open('cup.test', 80, false, 10) ~= nil, 'a lookup that gives one address at a time still finds the other')
+net = net_module(nil, { { A, B } }, {})
+local stream, open_err = net.module.open('cup.test', 80, false, 10)
+check(stream == nil and open_err == 'connect: connection refused', 'all refused: the real error comes back: ' .. tostring(open_err))
+net = net_module(nil, { false }, {})
+stream, open_err = net.module.open('cup.test', 80, false, 10)
+check(stream == nil and open_err == 'DNS: host not found', 'a failed lookup is still reported as one: ' .. tostring(open_err))
+net = net_module(nil, { { A } }, { ['127.0.0.1'] = true })
+check(net.module.open('127.0.0.1', 80, false, 10) ~= nil and net.lookups == 0, 'a plain IP address needs no lookup')
+check(net.other == read_api('networking/websocket.lua'), 'no other network file is changed')
+net = net_module({ server_host = '' }, { { A, B } }, { [B] = true })
+check(net.module.open('cup.test', 80, false, 10) == nil, 'on the Official server the network code is left alone')
 
 print(('ok, %d checks'):format(checks))

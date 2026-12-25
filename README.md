@@ -14,7 +14,7 @@ Tourney Login is the companion mod for **[The Cavendish Cup](https://balatro.sai
 
 ## What it does
 
-<img src=".github/spade.svg" width="20" height="20" alt=""> **Points the game at the tournament server**, `balatro.saieesh.dev`. This happens in memory only and never changes Multiplayer API's own settings, so disabling the mod puts the game back on the official server.
+<img src=".github/spade.svg" width="20" height="20" alt=""> **Points the game at the tournament server**, `balatro.saieesh.dev`. This happens in memory only and never changes Multiplayer API's own settings, so disabling the mod puts the game back on the official server. The server has two internet addresses, and if a player's internet provider blocks one, the mod uses the other.
 
 <img src=".github/heart.svg" width="20" height="20" alt=""> **Logs in without the Steam client.** The mod saves a login id in the Balatro save folder (`nosteam_login_id.txt`), so you keep the same account every launch. If Steam is running, it uses your Steam account instead.
 

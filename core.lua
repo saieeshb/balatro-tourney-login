@@ -11,6 +11,9 @@
 --    On the Official server it stays out of the way: that server checks real
 --    Steam tickets.
 -- 3. Lets the player pick the name others see: Mods > Tourney Login > Config.
+-- 4. Tries every address of the server. It has two, and some internet providers
+--    block one of them; MultiplayerAPI only tries the first it is given, in
+--    random order, and then says "Server unreachable".
 
 local mod = SMODS.current_mod
 local ID_FILE = 'nosteam_login_id.txt'
@@ -175,6 +178,130 @@ local function apply_server_preset()
 end
 
 -----------------------------
+-- ADDRESSES
+-----------------------------
+
+-- Added after MultiplayerAPI's networking/nakama_net.lua, whose M.open makes
+-- every connection (login and match). It runs inside MPAPI's network threads,
+-- so it can only use what that file has: no game globals, no other mod files.
+local TRY_EVERY_ADDRESS = [[
+
+local socket = require('socket')
+local open = M.open
+local PROBE_SECONDS = 3
+local good = {} -- host -> the address that last worked in this thread
+
+-- The host's addresses, the one that last worked first.
+local function addresses(host)
+	local first, info = socket.dns.toip(host)
+	local list, seen = {}, {}
+	local function add(ip)
+		if ip and not seen[ip] then
+			seen[ip] = true
+			list[#list + 1] = ip
+		end
+	end
+	local all = type(info) == 'table' and info.ip or {}
+	for _, ip in ipairs(all) do
+		if ip == good[host] then
+			add(ip)
+		end
+	end
+	add(first)
+	for _, ip in ipairs(all) do
+		add(ip)
+	end
+	return list
+end
+
+-- The original open, with the lookup answered by this address. The host name
+-- still goes to the server, which needs it for TLS and routing.
+local function open_at(ip, host, port, use_tls, timeout)
+	local toip = socket.dns.toip
+	socket.dns.toip = function()
+		return ip
+	end
+	local ok, stream, err = pcall(open, host, port, use_tls, timeout)
+	socket.dns.toip = toip
+	if not ok then
+		error(stream, 0)
+	end
+	return stream, err
+end
+
+local function try_all(host, port, use_tls, timeout)
+	local list = addresses(host)
+	if #list == 0 then
+		return open(host, port, use_tls, timeout)
+	end
+	local err
+	for i, ip in ipairs(list) do
+		local reachable = true
+		-- A short knock first, while there is another address to fall back on:
+		-- a blocked address may not answer at all.
+		if i < #list and ip ~= good[host] then
+			local sock = socket.tcp()
+			sock:settimeout(math.min(PROBE_SECONDS, timeout or PROBE_SECONDS))
+			local ok, probe_err = sock:connect(ip, port)
+			sock:close()
+			reachable = ok and true or false
+			err = 'connect: ' .. tostring(probe_err)
+		end
+		if reachable then
+			local stream, open_err = open_at(ip, host, port, use_tls, timeout)
+			if stream then
+				good[host] = ip
+				return stream
+			end
+			good[host] = nil
+			err = open_err
+		end
+	end
+	return nil, err
+end
+
+function M.open(host, port, use_tls, timeout)
+	if tostring(host):match('^[%d%.]+$') then
+		return open(host, port, use_tls, timeout)
+	end
+	local started = socket.gettime()
+	local stream, err = try_all(host, port, use_tls, timeout)
+	-- Refused at once: look up again, as a lookup may give one address at a time.
+	if not stream and socket.gettime() - started < PROBE_SECONDS then
+		socket.sleep(0.3)
+		stream, err = try_all(host, port, use_tls, timeout)
+	end
+	return stream, err
+end
+]]
+
+-- MPAPI reads its network files through one helper before handing them to its
+-- threads; add the code above to that one file on the way. Nothing on disk
+-- changes, and without this mod MultiplayerAPI is as it was.
+local function try_every_address()
+	local ok, err = pcall(function()
+		local preload = MPAPI.load_mpapi_file('lib/thread_preload.lua')
+		local read = preload.read_single_module
+		preload.read_single_module = function(path, name, ...)
+			local sources = read(path, name, ...)
+			local source = name == 'nakama_net' and sources and sources[name]
+			if source then
+				local patched = 'local M = (function(...) ' .. source .. '\nend)(...)\n' .. TRY_EVERY_ADDRESS .. '\nreturn M\n'
+				if load(patched, '@nakama_net') then
+					sources[name] = patched
+				else
+					warn('MultiplayerAPI changed its network code; only the first server address is tried')
+				end
+			end
+			return sources
+		end
+	end)
+	if not ok then
+		warn('Only the first server address is tried: ' .. tostring(err))
+	end
+end
+
+-----------------------------
 -- CONFIG TAB
 -----------------------------
 
@@ -276,6 +403,7 @@ else
 	if not (preset or custom) then
 		log('Not active: MultiplayerAPI is set to the Official server, which needs Steam')
 	elseif steam.register_provider(provider) then
+		try_every_address()
 		log('Active: Community server login without Steam')
 	end
 end
